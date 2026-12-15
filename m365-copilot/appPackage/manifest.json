@@ -18,8 +18,8 @@
     "full": "GenPPT AI Presentation & Slide Deck Agent"
   },
   "description": {
-    "short": "Create, revise, and export visual PowerPoint decks with GenPPT.",
-    "full": "GenPPT turns prompts, meeting notes, documents, and public URLs into visual presentations and social carousels directly inside Microsoft 365 Copilot. Connect your GenPPT account to browse existing decks, preview visual concepts, revise individual slides, and export instant PowerPoint (.pptx), native Editable PowerPoint, PDF, or slide image archives."
+    "short": "Create, revise, and export visual slide decks (.pptx) with GenPPT.",
+    "full": "GenPPT turns prompts, meeting notes, documents, and public URLs into visual presentations and social carousels directly inside Microsoft 365 Copilot. Connect your GenPPT account to browse existing decks, preview visual concepts, revise individual slides, and export instant .pptx decks, native editable .pptx decks, PDF files, or slide image archives."
   },
   "accentColor": "#FACC15",
   "copilotAgents": {

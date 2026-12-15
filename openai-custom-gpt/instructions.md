@@ -27,14 +27,17 @@ Rules:
 - **Import from URL:** `https://genppt.com/openapi.json`
 - **Privacy Policy URL:** `https://genppt.com/blog/privacy-policy`
 - **Authentication:** **OAuth** (never use a single shared Bearer API key for a public GPT, because every user would act on the builder's account).
-  1. Save the GPT draft once in GPT Builder to obtain your GPT's exact OAuth callback URL (`https://chat.openai.com/aip/g-<your-gpt-id>/oauth/callback`).
-  2. Register a dedicated OAuth client with GenPPT:
+  1. Save the GPT draft once in GPT Builder to obtain your GPT's exact OAuth callback URL (`https://chatgpt.com/aip/g-<your-gpt-id>/oauth/callback` and legacy `https://chat.openai.com/aip/g-<your-gpt-id>/oauth/callback`).
+  2. Register a dedicated OAuth client with GenPPT covering both OpenAI callback hosts:
      ```bash
      curl -sS -X POST https://genppt.com/api/oauth/register \
        -H "Content-Type: application/json" \
        -d '{
          "client_name": "GenPPT Custom GPT",
-         "redirect_uris": ["https://chat.openai.com/aip/g-<your-gpt-id>/oauth/callback"],
+         "redirect_uris": [
+           "https://chatgpt.com/aip/g-<your-gpt-id>/oauth/callback",
+           "https://chat.openai.com/aip/g-<your-gpt-id>/oauth/callback"
+         ],
          "grant_types": ["authorization_code", "refresh_token"],
          "response_types": ["code"],
          "token_endpoint_auth_method": "client_secret_post"

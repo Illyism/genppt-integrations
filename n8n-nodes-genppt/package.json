@@ -21,7 +21,6 @@
     "type": "git",
     "url": "https://github.com/Illyism/n8n-nodes-genppt.git"
   },
-  "main": "index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json && cp nodes/GenPpt/genppt.svg dist/nodes/GenPpt/genppt.svg",
     "test": "bun test test/node.test.ts"

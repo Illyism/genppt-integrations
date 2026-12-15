@@ -41,7 +41,20 @@ function extractApiError(err: unknown): { description?: string; httpCode?: strin
   if (err && typeof err === 'object') {
     const rec = err as Record<string, unknown>;
     const resp = rec.response && typeof rec.response === 'object' ? (rec.response as Record<string, unknown>) : null;
-    const body = resp?.body && typeof resp.body === 'object' ? (resp.body as Record<string, unknown>) : null;
+    const rawPayload = resp?.body ?? resp?.data;
+    let body: Record<string, unknown> | null = null;
+    if (rawPayload && typeof rawPayload === 'object') {
+      body = rawPayload as Record<string, unknown>;
+    } else if (typeof rawPayload === 'string') {
+      try {
+        const parsed: unknown = JSON.parse(rawPayload);
+        if (parsed && typeof parsed === 'object') {
+          body = parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Non-JSON error body; fall back to Error.message.
+      }
+    }
     const detail = typeof body?.detail === 'string' ? body.detail : undefined;
     const resolution = typeof body?.resolution === 'string' ? body.resolution : undefined;
     const title = typeof body?.title === 'string' ? body.title : undefined;

@@ -125,5 +125,19 @@ describe('n8n-nodes-genppt compliance and routing', () => {
     assert.equal(failedRows?.[0]?.json.error, 'Export locked')
     assert.equal(failedRows?.[0]?.json.description, 'Check plans')
     assert.deepEqual(failedRows?.[0]?.pairedItem, { item: 0 })
+
+    // Also verify response.data (axios/n8n HTTP helper shape) surfaces detail cleanly.
+    const [dataRows] = await node.execute.call(
+      makeContext(
+        { resource: 'account', operation: 'status' },
+        calls,
+        {
+          continueOnFail: true,
+          failWith: { response: { status: 429, data: { detail: 'Monthly quota reached', resolution: 'Check billing' } } },
+        }
+      )
+    )
+    assert.equal(dataRows?.[0]?.json.error, 'Monthly quota reached')
+    assert.equal(dataRows?.[0]?.json.httpCode, '429')
   })
 })

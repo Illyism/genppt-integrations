@@ -89,6 +89,7 @@
     const el = id => document.getElementById(id);
     const MAX_POLL_ATTEMPTS = 24;
     let currentDeckId = null;
+    let pollEpoch = 0;
 
     function showErr(msg) {
       el('errBox').textContent = msg;
@@ -176,9 +177,25 @@
         .insertDeckSlides(deckId);
     }
 
-    function renderCheckStatusButton(box, deckId) {
+    function renderActiveHeader(box, titleText) {
+      box.classList.remove('hidden');
+      box.textContent = '';
+      const h = document.createElement('p');
+      h.className = 'deck-title';
+      h.textContent = titleText;
+      box.appendChild(h);
+    }
+
+    function renderCheckStatusButton(box, deckId, waitForReady) {
+      box.classList.remove('hidden');
+      if (!box.firstChild) {
+        renderActiveHeader(box, 'Presentation in progress');
+      }
+      const existing = box.querySelector('[data-check-status]');
+      if (existing) existing.remove();
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
+      retryBtn.dataset.checkStatus = '1';
       retryBtn.className = 'btn secondary';
       retryBtn.style.width = '100%';
       retryBtn.style.marginTop = '8px';
@@ -186,25 +203,39 @@
       retryBtn.onclick = () => {
         showErr('');
         showOk('Checking deck status...');
-        pollDeck(deckId, 0);
+        pollDeck(deckId, 0, Boolean(waitForReady));
       };
       box.appendChild(retryBtn);
     }
 
-    function pollDeck(deckId, attempt) {
+    function pollDeck(deckId, attempt, waitForReady) {
       const count = typeof attempt === 'number' ? attempt : 0;
+      const expectReady = Boolean(waitForReady);
+      const myEpoch = pollEpoch;
       currentDeckId = deckId;
       google.script.run
         .withSuccessHandler(deck => {
+          if (myEpoch !== pollEpoch) return;
           const box = el('activeDeckBox');
-          box.classList.remove('hidden');
-          box.textContent = '';
-          const h = document.createElement('p');
-          h.className = 'deck-title';
-          h.textContent = (deck.title || 'New deck') + ' (' + deck.phase + ')';
-          box.appendChild(h);
 
-          if (deck.phase === 'concepts_ready' && deck.conceptPreviewUrl) {
+          // After Approve, genppt_get_deck can briefly return concepts_ready before the render lease is claimed.
+          // Keep polling instead of snapping back to the Approve button.
+          if (expectReady && deck.phase === 'concepts_ready') {
+            renderActiveHeader(box, (deck.title || 'New deck') + ' (rendering_slides)');
+            if (count + 1 >= MAX_POLL_ATTEMPTS) {
+              showOk('Still rendering in the background. Click Check status to refresh.');
+              renderCheckStatusButton(box, deckId, true);
+              return;
+            }
+            setTimeout(() => {
+              if (myEpoch === pollEpoch) pollDeck(deckId, count + 1, true);
+            }, 4000);
+            return;
+          }
+
+          renderActiveHeader(box, (deck.title || 'New deck') + ' (' + deck.phase + ')');
+
+          if (!expectReady && deck.phase === 'concepts_ready' && deck.conceptPreviewUrl) {
             showOk('Concept preview ready. Approve to render all slides.');
             const img = document.createElement('img');
             img.className = 'concept-img';
@@ -221,7 +252,10 @@
               showErr('');
               showOk('Rendering full slides...');
               google.script.run
-                .withSuccessHandler(() => pollDeck(deckId, 0))
+                .withSuccessHandler(() => {
+                  renderActiveHeader(box, (deck.title || 'New deck') + ' (rendering_slides)');
+                  pollDeck(deckId, 0, true);
+                })
                 .withFailureHandler(e => {
                   approveBtn.disabled = false;
                   showOk('');
@@ -251,15 +285,18 @@
           }
           if (count + 1 >= MAX_POLL_ATTEMPTS) {
             showOk('Still rendering in the background. Click Check status to refresh.');
-            renderCheckStatusButton(box, deckId);
+            renderCheckStatusButton(box, deckId, expectReady);
             return;
           }
-          setTimeout(() => pollDeck(deckId, count + 1), 4000);
+          setTimeout(() => {
+            if (myEpoch === pollEpoch) pollDeck(deckId, count + 1, expectReady);
+          }, 4000);
         })
         .withFailureHandler(err => {
+          if (myEpoch !== pollEpoch) return;
           showOk('');
           showErr(err.message || 'Status poll failed.');
-          renderCheckStatusButton(el('activeDeckBox'), deckId);
+          renderCheckStatusButton(el('activeDeckBox'), deckId, expectReady);
         })
         .getDeckStatus(deckId);
     }
@@ -281,8 +318,13 @@
     };
 
     el('signOutBtn').onclick = () => {
+      pollEpoch += 1;
+      currentDeckId = null;
+      el('activeDeckBox').classList.add('hidden');
+      el('activeDeckBox').textContent = '';
       google.script.run.withSuccessHandler(() => {
         showOk('');
+        showErr('');
         setAuthMode(false);
       }).clearApiKey();
     };
@@ -308,7 +350,8 @@
       google.script.run
         .withSuccessHandler(res => {
           el('generateBtn').disabled = false;
-          pollDeck(res.deckId, 0);
+          renderActiveHeader(el('activeDeckBox'), 'New presentation (drafting_concepts)');
+          pollDeck(res.deckId, 0, false);
         })
         .withFailureHandler(err => {
           el('generateBtn').disabled = false;

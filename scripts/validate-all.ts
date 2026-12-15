@@ -65,6 +65,7 @@ const m365Plugin = JSON.parse(readFileSync(join(ROOT, 'm365-copilot/appPackage/g
 const m365Readme = readFileSync(join(ROOT, 'm365-copilot/README.md'), 'utf8')
 check(m365Manifest.manifestVersion === '1.19', 'M365 manifestVersion must be 1.19')
 check(!/PowerPoint/i.test(m365Manifest.name.full), 'M365 manifest full name must avoid PowerPoint trademark')
+check(!/PowerPoint/i.test(m365Manifest.description.short) && !/PowerPoint/i.test(m365Manifest.description.full), 'M365 manifest descriptions must avoid PowerPoint trademark')
 check(!m365Manifest.permissions, 'M365 manifest should omit unneeded permissions array')
 check(m365Plugin.schema_version === 'v2.4', 'M365 plugin schema_version must be v2.4 for RemoteMCPServer')
 check(
@@ -140,7 +141,7 @@ check(
   'Google Slides Add-on must use presentations.currentonly'
 )
 check(gSlidesCode.includes('exportLocked') && gSlidesCode.includes('Math.min(pageWidth / naturalW'), 'Google Slides Code.gs must check exportLocked and preserve aspect ratio')
-check(gSlidesHtml.includes('MAX_POLL_ATTEMPTS') && gSlidesHtml.includes('Check status'), 'Google Slides Sidebar.html must bound polling with recovery button')
+check(gSlidesHtml.includes('MAX_POLL_ATTEMPTS') && gSlidesHtml.includes('Check status') && gSlidesHtml.includes('waitForReady'), 'Google Slides Sidebar.html must bound polling with recovery button and post-approve guard')
 
 // 3. Run Zapier tests
 execSync('bun test test/zapier.test.js', { cwd: join(ROOT, 'zapier'), stdio: 'inherit' })
@@ -149,10 +150,11 @@ execSync('bun test test/zapier.test.js', { cwd: join(ROOT, 'zapier'), stdio: 'in
 const n8nDir = join(ROOT, 'n8n-nodes-genppt')
 const n8nPkg = JSON.parse(readFileSync(join(n8nDir, 'package.json'), 'utf8'))
 check(n8nPkg.peerDependencies?.['n8n-workflow'] === '*', 'n8n-workflow peerDependency must be "*"')
+check(!('main' in n8nPkg), 'n8n package.json must not declare a missing main entry')
 check(existsSync(join(n8nDir, 'README.md')), 'Missing n8n-nodes-genppt/README.md')
 check(existsSync(join(n8nDir, 'LICENSE')), 'Missing n8n-nodes-genppt/LICENSE')
 check(existsSync(join(n8nDir, 'package-lock.json')), 'Missing n8n-nodes-genppt/package-lock.json')
-check(existsSync(join(ROOT, '.github/workflows/publish-n8n.yml')), 'Missing root .github/workflows/publish-n8n.yml')
+check(existsSync(join(n8nDir, '.github/workflows/publish.yml')), 'Missing n8n-nodes-genppt/.github/workflows/publish.yml')
 execSync('bun test test/node.test.ts', { cwd: n8nDir, stdio: 'inherit' })
 if (BUILD_MODE) {
   const tscCmd = findTscCommand()
@@ -168,7 +170,13 @@ check(existsSync(join(n8nDir, 'dist/credentials/GenPptApi.credentials.js')), 'Mi
 const gptInstructions = readFileSync(join(ROOT, 'openai-custom-gpt/instructions.md'), 'utf8')
 check(!/\*\*Name:\*\*[^\n]*PowerPoint/i.test(gptInstructions), 'Custom GPT Name must avoid PowerPoint trademark')
 check(!/or Bearer API Key/i.test(gptInstructions), 'Custom GPT instructions must not offer a shared Bearer API key')
-check(gptInstructions.includes('PKCE') && gptInstructions.includes('/api/oauth/register'), 'Custom GPT instructions must document per-user OAuth registration and PKCE gate')
+check(
+  gptInstructions.includes('PKCE') &&
+    gptInstructions.includes('/api/oauth/register') &&
+    gptInstructions.includes('https://chatgpt.com/aip/') &&
+    gptInstructions.includes('https://chat.openai.com/aip/'),
+  'Custom GPT instructions must document per-user OAuth registration (chatgpt.com + chat.openai.com) and PKCE gate'
+)
 
 if (errors.length > 0) {
   console.error('INTEGRATIONS VALIDATION FAILED:\n' + errors.join('\n'))
