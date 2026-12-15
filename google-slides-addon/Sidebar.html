@@ -142,15 +142,18 @@
     }
 
     function loadWorkspace() {
+      const myEpoch = pollEpoch;
       showErr('');
       google.script.run
         .withSuccessHandler(state => {
+          if (myEpoch !== pollEpoch) return;
           setAuthMode(true);
           el('accountEmail').textContent = state.account.email || '';
           el('accountQuota').textContent = (state.account.decksUsed || 0) + '/' + (state.account.presentationLimit || 0) + ' decks';
           renderDecks(state.decks);
         })
         .withFailureHandler(err => {
+          if (myEpoch !== pollEpoch) return;
           if (String(err.message || '').includes('AUTH_REQUIRED')) {
             setAuthMode(false);
           } else {
@@ -161,15 +164,18 @@
     }
 
     function insertDeck(deckId, btn) {
+      const myEpoch = pollEpoch;
       showErr('');
       showOk('Inserting slides into Google Slides...');
       if (btn) btn.disabled = true;
       google.script.run
         .withSuccessHandler(res => {
+          if (myEpoch !== pollEpoch) return;
           if (btn) btn.disabled = false;
           showOk('Inserted ' + res.insertedCount + ' slides from "' + res.title + '".');
         })
         .withFailureHandler(err => {
+          if (myEpoch !== pollEpoch) return;
           if (btn) btn.disabled = false;
           showOk('');
           showErr(err.message || 'Insert failed.');
@@ -248,15 +254,18 @@
             approveBtn.style.width = '100%';
             approveBtn.textContent = 'Approve & Render Slides';
             approveBtn.onclick = () => {
+              const approveEpoch = pollEpoch;
               approveBtn.disabled = true;
               showErr('');
               showOk('Rendering full slides...');
               google.script.run
                 .withSuccessHandler(() => {
+                  if (approveEpoch !== pollEpoch) return;
                   renderActiveHeader(box, (deck.title || 'New deck') + ' (rendering_slides)');
                   pollDeck(deckId, 0, true);
                 })
                 .withFailureHandler(e => {
+                  if (approveEpoch !== pollEpoch) return;
                   approveBtn.disabled = false;
                   showOk('');
                   showErr(e.message || 'Render failed.');
@@ -320,13 +329,13 @@
     el('signOutBtn').onclick = () => {
       pollEpoch += 1;
       currentDeckId = null;
+      el('generateBtn').disabled = false;
       el('activeDeckBox').classList.add('hidden');
       el('activeDeckBox').textContent = '';
-      google.script.run.withSuccessHandler(() => {
-        showOk('');
-        showErr('');
-        setAuthMode(false);
-      }).clearApiKey();
+      showOk('');
+      showErr('');
+      setAuthMode(false);
+      google.script.run.clearApiKey();
     };
 
     el('tabDecks').onclick = () => {
@@ -344,16 +353,19 @@
 
     el('refreshBtn').onclick = loadWorkspace;
     el('generateBtn').onclick = () => {
+      const createEpoch = pollEpoch;
       showErr('');
       showOk('Drafting outline and visual concept...');
       el('generateBtn').disabled = true;
       google.script.run
         .withSuccessHandler(res => {
+          if (createEpoch !== pollEpoch) return;
           el('generateBtn').disabled = false;
           renderActiveHeader(el('activeDeckBox'), 'New presentation (drafting_concepts)');
           pollDeck(res.deckId, 0, false);
         })
         .withFailureHandler(err => {
+          if (createEpoch !== pollEpoch) return;
           el('generateBtn').disabled = false;
           showOk('');
           showErr(err.message || 'Could not start deck.');
