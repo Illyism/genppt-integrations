@@ -11,19 +11,5 @@
   "urlFetchWhitelist": [
     "https://genppt.com/",
     "https://media.genppt.com/"
-  ],
-  "addOns": {
-    "common": {
-      "name": "GenPPT for Google Slides™",
-      "logoUrl": "https://genppt.com/office/icon-128.png",
-      "layoutProperties": {
-        "primaryColor": "#111216",
-        "secondaryColor": "#FACC15"
-      },
-      "openLinkUrlPrefixes": [
-        "https://genppt.com/"
-      ]
-    },
-    "slides": {}
-  }
+  ]
 }

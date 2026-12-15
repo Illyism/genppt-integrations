@@ -1,6 +1,6 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.3/schema.json",
-  "schema_version": "v2.3",
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
   "name_for_human": "GenPPT",
   "description_for_human": "Create, inspect, revise, and export presentation decks and social carousels as PowerPoint (.pptx), native Editable PowerPoint, PDF, or PNG slides.",
   "description_for_model": "Remote GenPPT MCP server for creating, inspecting, revising, and exporting slide decks and social carousels.",

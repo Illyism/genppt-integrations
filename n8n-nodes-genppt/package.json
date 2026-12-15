@@ -27,7 +27,9 @@
     "test": "bun test test/node.test.ts"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
@@ -39,7 +41,7 @@
     ]
   },
   "peerDependencies": {
-    "n8n-workflow": ">=1.70.0"
+    "n8n-workflow": "*"
   },
   "devDependencies": {
     "typescript": "^5.8.0"

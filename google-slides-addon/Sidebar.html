@@ -87,6 +87,7 @@
 
   <script>
     const el = id => document.getElementById(id);
+    const MAX_POLL_ATTEMPTS = 24;
     let currentDeckId = null;
 
     function showErr(msg) {
@@ -175,7 +176,23 @@
         .insertDeckSlides(deckId);
     }
 
-    function pollDeck(deckId) {
+    function renderCheckStatusButton(box, deckId) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn secondary';
+      retryBtn.style.width = '100%';
+      retryBtn.style.marginTop = '8px';
+      retryBtn.textContent = 'Check status';
+      retryBtn.onclick = () => {
+        showErr('');
+        showOk('Checking deck status...');
+        pollDeck(deckId, 0);
+      };
+      box.appendChild(retryBtn);
+    }
+
+    function pollDeck(deckId, attempt) {
+      const count = typeof attempt === 'number' ? attempt : 0;
       currentDeckId = deckId;
       google.script.run
         .withSuccessHandler(deck => {
@@ -201,10 +218,15 @@
             approveBtn.textContent = 'Approve & Render Slides';
             approveBtn.onclick = () => {
               approveBtn.disabled = true;
+              showErr('');
               showOk('Rendering full slides...');
               google.script.run
-                .withSuccessHandler(() => pollDeck(deckId))
-                .withFailureHandler(e => showErr(e.message || 'Render failed.'))
+                .withSuccessHandler(() => pollDeck(deckId, 0))
+                .withFailureHandler(e => {
+                  approveBtn.disabled = false;
+                  showOk('');
+                  showErr(e.message || 'Render failed.');
+                })
                 .approveDeckConcept(deckId);
             };
             box.appendChild(approveBtn);
@@ -223,12 +245,22 @@
             return;
           }
           if (deck.phase === 'error') {
-            showErr('Deck generation failed. Try again with a shorter prompt.');
+            showOk('');
+            showErr(deck.error || 'Deck generation failed. Try again with a shorter prompt.');
             return;
           }
-          setTimeout(() => pollDeck(deckId), 4000);
+          if (count + 1 >= MAX_POLL_ATTEMPTS) {
+            showOk('Still rendering in the background. Click Check status to refresh.');
+            renderCheckStatusButton(box, deckId);
+            return;
+          }
+          setTimeout(() => pollDeck(deckId, count + 1), 4000);
         })
-        .withFailureHandler(err => showErr(err.message || 'Status poll failed.'))
+        .withFailureHandler(err => {
+          showOk('');
+          showErr(err.message || 'Status poll failed.');
+          renderCheckStatusButton(el('activeDeckBox'), deckId);
+        })
         .getDeckStatus(deckId);
     }
 
@@ -276,7 +308,7 @@
       google.script.run
         .withSuccessHandler(res => {
           el('generateBtn').disabled = false;
-          pollDeck(res.deckId);
+          pollDeck(res.deckId, 0);
         })
         .withFailureHandler(err => {
           el('generateBtn').disabled = false;

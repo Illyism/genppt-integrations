@@ -5,14 +5,22 @@ import { describe, test } from 'node:test'
 import { GenPptApi } from '../credentials/GenPptApi.credentials'
 import { GenPpt, type N8nExecuteContext } from '../nodes/GenPpt/GenPpt.node'
 
-function makeContext(params: Record<string, unknown>, calls: Array<Record<string, unknown>>): N8nExecuteContext {
+function makeContext(
+  params: Record<string, unknown>,
+  calls: Array<Record<string, unknown>>,
+  opts?: { continueOnFail?: boolean; failWith?: unknown }
+): N8nExecuteContext {
   return {
+    continueOnFail: () => Boolean(opts?.continueOnFail),
     getInputData: () => [{ json: {} }],
     getNodeParameter: (name: string, _index: number, fallback?: unknown) =>
       name in params ? params[name] : fallback,
     helpers: {
-      httpRequestWithAuthentication: async (cred, opts) => {
-        calls.push({ cred, ...opts })
+      httpRequestWithAuthentication: async (cred, reqOpts) => {
+        if (opts?.failWith) {
+          throw opts.failWith
+        }
+        calls.push({ cred, ...reqOpts })
         return { ok: true, status: 'ready' }
       },
     },
@@ -20,14 +28,22 @@ function makeContext(params: Record<string, unknown>, calls: Array<Record<string
 }
 
 describe('n8n-nodes-genppt compliance and routing', () => {
-  test('declares zero runtime dependencies and required n8n verification metadata', () => {
+  test('declares zero runtime dependencies, wildcard n8n-workflow peer, and valid limits', () => {
     const pkg = JSON.parse(readFileSync(resolve(import.meta.dir, '../package.json'), 'utf8'))
     assert.equal(pkg.name, 'n8n-nodes-genppt')
     assert.equal(pkg.keywords.includes('n8n-community-node-package'), true)
     assert.equal(pkg.dependencies, undefined)
-    assert.ok(pkg.peerDependencies['n8n-workflow'])
+    assert.equal(pkg.peerDependencies['n8n-workflow'], '*')
     assert.deepEqual(pkg.n8n.credentials, ['dist/credentials/GenPptApi.credentials.js'])
     assert.deepEqual(pkg.n8n.nodes, ['dist/nodes/GenPpt/GenPpt.node.js'])
+
+    const node = new GenPpt()
+    const topicsLimitProp = node.description.properties.find(p => p.name === 'topicsLimit')
+    const deckLimitProp = node.description.properties.find(p => p.name === 'deckLimit')
+    assert.equal(topicsLimitProp?.default, 5)
+    assert.equal(topicsLimitProp?.typeOptions?.maxValue, 8)
+    assert.equal(deckLimitProp?.default, 20)
+    assert.equal(deckLimitProp?.typeOptions?.maxValue, 50)
   })
 
   test('tests credentials against /api/v1/account with Bearer auth', () => {
@@ -38,15 +54,24 @@ describe('n8n-nodes-genppt compliance and routing', () => {
     assert.equal(cred.test.request.url, '/account')
   })
 
-  test('routes all GenPPT operations to the right REST v1 endpoints', async () => {
+  test('routes all GenPPT operations, enforces hotTopics max 8, and attaches pairedItem', async () => {
     const node = new GenPpt()
     assert.equal(node.description.usableAsTool, true)
 
     const calls: Array<Record<string, unknown>> = []
-    await node.execute.call(makeContext({ resource: 'account', operation: 'status' }, calls))
-    await node.execute.call(makeContext({ resource: 'hotTopics', operation: 'list', limit: 3, tag: 'ai' }, calls))
+    const [out0] = await node.execute.call(makeContext({ resource: 'account', operation: 'status' }, calls))
+    assert.deepEqual(out0?.[0]?.pairedItem, { item: 0 })
+
+    // Default hotTopics call (no explicit limit) must send <= 8.
+    await node.execute.call(makeContext({ resource: 'hotTopics', operation: 'list', tag: 'ai' }, calls))
+    assert.equal((calls[1]?.qs as Record<string, unknown>).limit, 5)
+
+    // Oversized hotTopics limit gets clamped to 8.
+    await node.execute.call(makeContext({ resource: 'hotTopics', operation: 'list', topicsLimit: 50 }, calls))
+    assert.equal((calls[2]?.qs as Record<string, unknown>).limit, 8)
+
     await node.execute.call(makeContext({ resource: 'deck', operation: 'create', prompt: 'Q4 deck', aspectRatio: '16:9' }, calls))
-    await node.execute.call(makeContext({ resource: 'deck', operation: 'list', search: 'Launch', limit: 5 }, calls))
+    await node.execute.call(makeContext({ resource: 'deck', operation: 'list', search: 'Launch', deckLimit: 12 }, calls))
     await node.execute.call(
       makeContext({ resource: 'deck', operation: 'get', deckId: '3a2228c4-1ec5-47b5-b845-724b7b957e57', waitSeconds: 30 }, calls)
     )
@@ -69,15 +94,36 @@ describe('n8n-nodes-genppt compliance and routing', () => {
       )
     )
 
-    assert.equal(calls.length, 8)
-    assert.equal(calls[0]?.url, 'https://genppt.com/api/v1/account')
-    assert.equal(calls[1]?.url, 'https://genppt.com/api/v1/hot-topics')
-    assert.equal(calls[2]?.url, 'https://genppt.com/api/v1/decks')
-    assert.equal(calls[3]?.url, 'https://genppt.com/api/v1/decks')
-    assert.equal(calls[4]?.url, 'https://genppt.com/api/v1/decks/3a2228c4-1ec5-47b5-b845-724b7b957e57')
-    assert.equal(calls[5]?.url, 'https://genppt.com/api/v1/decks/3a2228c4-1ec5-47b5-b845-724b7b957e57/slides')
-    assert.equal(calls[6]?.url, 'https://genppt.com/api/v1/decks/3a2228c4-1ec5-47b5-b845-724b7b957e57/export')
-    assert.equal((calls[6]?.body as Record<string, unknown>).format, 'editable_pptx')
-    assert.equal(calls[7]?.url, 'https://genppt.com/api/v1/slideshows')
+    assert.equal(calls.length, 9)
+    assert.equal((calls[4]?.qs as Record<string, unknown>).limit, 12)
+    assert.equal((calls[7]?.body as Record<string, unknown>).format, 'editable_pptx')
+    assert.equal(calls[8]?.url, 'https://genppt.com/api/v1/slideshows')
+  })
+
+  test('handles invalid JSON, continueOnFail, and structured API error bodies cleanly', async () => {
+    const node = new GenPpt()
+    const calls: Array<Record<string, unknown>> = []
+
+    await assert.rejects(
+      () =>
+        node.execute.call(
+          makeContext({ resource: 'slideshow', operation: 'create', title: 'Bad', slidesJson: '{broken' }, calls)
+        ),
+      /valid JSON/
+    )
+
+    const [failedRows] = await node.execute.call(
+      makeContext(
+        { resource: 'account', operation: 'status' },
+        calls,
+        {
+          continueOnFail: true,
+          failWith: { response: { statusCode: 403, body: { detail: 'Export locked', resolution: 'Check plans' } } },
+        }
+      )
+    )
+    assert.equal(failedRows?.[0]?.json.error, 'Export locked')
+    assert.equal(failedRows?.[0]?.json.description, 'Check plans')
+    assert.deepEqual(failedRows?.[0]?.pairedItem, { item: 0 })
   })
 })

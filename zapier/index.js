@@ -1,4 +1,5 @@
 const { addAuthHeader, authentication, handleApiError } = require('./authentication');
+const approveConcept = require('./creates/approve_concept');
 const createDeck = require('./creates/create_deck');
 const createSlideshow = require('./creates/create_slideshow');
 const exportDeck = require('./creates/export_deck');
@@ -18,6 +19,7 @@ module.exports = {
     [listDecks.key]: listDecks,
   },
   creates: {
+    [approveConcept.key]: approveConcept,
     [createDeck.key]: createDeck,
     [createSlideshow.key]: createSlideshow,
     [exportDeck.key]: exportDeck,

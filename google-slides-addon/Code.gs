@@ -1,5 +1,6 @@
 const GENPPT_API_BASE = 'https://genppt.com/api/v1';
 const KEY_PROP = 'GENPPT_API_KEY';
+const ALLOWED_IMAGE_MIME_RE = /^image\/(png|jpeg|jpg|gif)$/i;
 
 function onInstall(e) {
   onOpen(e);
@@ -107,9 +108,31 @@ function approveDeckConcept(deckId) {
 function insertDeckSlides(deckId) {
   const id = validateDeckId_(deckId);
   const deck = genpptFetch_('/decks/' + encodeURIComponent(id) + '?waitSeconds=0', 'get', null);
+  if (deck.exportLocked) {
+    throw new Error('Slide exports are unavailable on preview-only GenPPT accounts. Review plans at genppt.com/pricing.');
+  }
   const urls = Array.isArray(deck.slideImageUrls) ? deck.slideImageUrls : [];
   if (deck.phase !== 'ready' || urls.length === 0) {
     throw new Error('Deck is not ready yet (current phase: ' + (deck.phase || 'unknown') + ').');
+  }
+
+  // Fetch and validate every slide image before modifying the presentation so partial failures never leave blank slides.
+  const blobs = [];
+  for (let i = 0; i < urls.length; i += 1) {
+    const url = urls[i];
+    if (typeof url !== 'string' || !url.startsWith('https://')) {
+      throw new Error('Slide ' + (i + 1) + ' returned an invalid image URL.');
+    }
+    const imgResponse = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (imgResponse.getResponseCode() < 200 || imgResponse.getResponseCode() >= 300) {
+      throw new Error('Failed to fetch slide ' + (i + 1) + ' image (HTTP ' + imgResponse.getResponseCode() + ').');
+    }
+    const blob = imgResponse.getBlob();
+    const contentType = String(blob.getContentType() || '').split(';')[0].trim();
+    if (!ALLOWED_IMAGE_MIME_RE.test(contentType)) {
+      throw new Error('Slide ' + (i + 1) + ' uses unsupported image format: ' + (contentType || 'unknown') + '.');
+    }
+    blobs.push(blob);
   }
 
   const presentation = SlidesApp.getActivePresentation();
@@ -117,19 +140,25 @@ function insertDeckSlides(deckId) {
   const pageHeight = presentation.getPageHeight();
   let inserted = 0;
 
-  for (let i = 0; i < urls.length; i += 1) {
-    const url = urls[i];
-    if (typeof url !== 'string' || !url.startsWith('https://')) {
-      continue;
-    }
+  for (let i = 0; i < blobs.length; i += 1) {
     const slide = presentation.appendSlide(SlidesApp.PredefinedLayout.BLANK);
-    const imgResponse = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-    if (imgResponse.getResponseCode() < 200 || imgResponse.getResponseCode() >= 300) {
-      throw new Error('Failed to fetch slide ' + (i + 1) + ' image.');
+    try {
+      const image = slide.insertImage(blobs[i]);
+      const naturalW = image.getWidth() || pageWidth;
+      const naturalH = image.getHeight() || pageHeight;
+      const scale = Math.min(pageWidth / naturalW, pageHeight / naturalH);
+      const targetW = naturalW * scale;
+      const targetH = naturalH * scale;
+      image
+        .setWidth(targetW)
+        .setHeight(targetH)
+        .setLeft((pageWidth - targetW) / 2)
+        .setTop((pageHeight - targetH) / 2);
+      inserted += 1;
+    } catch (err) {
+      slide.remove();
+      throw err;
     }
-    const image = slide.insertImage(imgResponse.getBlob());
-    image.setLeft(0).setTop(0).setWidth(pageWidth).setHeight(pageHeight);
-    inserted += 1;
   }
 
   return {

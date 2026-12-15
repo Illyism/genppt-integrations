@@ -11,14 +11,28 @@ const addAuthHeader = (request, z, bundle) => {
 
 const handleApiError = (response, z) => {
   if (response.status === 401) {
-    throw new z.errors.RefreshAuthError('Invalid or revoked GenPPT API key. Generate a new gppt_ key in Account, MCP key.');
+    throw new z.errors.ExpiredAuthError(
+      'Invalid or revoked GenPPT API key. Generate a new gppt_ key at https://genppt.com/app/account under MCP key.'
+    );
   }
   if (response.status === 429) {
+    const data = response.json || {};
+    if (data.code === 'limit_reached') {
+      throw new z.errors.Error(
+        data.detail || data.message || 'Monthly GenPPT deck quota reached. Review plans at https://genppt.com/pricing.',
+        'QuotaExceeded',
+        429
+      );
+    }
     throw new z.errors.ThrottledError('GenPPT rate limit reached. Retrying shortly.', 60);
   }
   if (response.status >= 400) {
     const data = response.json || {};
-    throw new z.errors.Error(data.detail || data.message || `GenPPT API error (${response.status})`, 'ApiError', response.status);
+    throw new z.errors.Error(
+      data.detail || data.message || `GenPPT API error (${response.status})`,
+      data.code || 'ApiError',
+      response.status
+    );
   }
   return response;
 };
@@ -38,7 +52,7 @@ const authentication = {
     url: `${API_BASE}/account`,
     method: 'GET',
   },
-  connectionLabel: '{{bundle.inputData.email || email}} ({{bundle.inputData.tier || tier}})',
+  connectionLabel: '{{json.email}} ({{json.tier}})',
 };
 
 module.exports = {

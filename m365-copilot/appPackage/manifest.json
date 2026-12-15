@@ -15,7 +15,7 @@
   },
   "name": {
     "short": "GenPPT",
-    "full": "GenPPT AI Presentation & PowerPoint Agent"
+    "full": "GenPPT AI Presentation & Slide Deck Agent"
   },
   "description": {
     "short": "Create, revise, and export visual PowerPoint decks with GenPPT.",
@@ -30,6 +30,5 @@
       }
     ]
   },
-  "permissions": ["identity"],
   "validDomains": ["genppt.com", "media.genppt.com"]
 }

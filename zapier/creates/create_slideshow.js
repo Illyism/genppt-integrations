@@ -7,10 +7,24 @@ const perform = async (z, bundle) => {
       ? JSON.parse(bundle.inputData.slidesJson)
       : bundle.inputData.slidesJson;
   } catch {
-    throw new z.errors.Error('slidesJson must be valid JSON array of { title, purpose, visual } objects.');
+    throw new z.errors.Error('slidesJson must be a valid JSON array of { title, purpose, visual } objects.');
   }
   if (!Array.isArray(slides) || slides.length === 0 || slides.length > 25) {
     throw new z.errors.Error('slidesJson must contain between 1 and 25 slide objects.');
+  }
+  for (let i = 0; i < slides.length; i += 1) {
+    const slide = slides[i];
+    if (
+      !slide ||
+      typeof slide !== 'object' ||
+      typeof slide.title !== 'string' || !slide.title.trim() ||
+      typeof slide.purpose !== 'string' || !slide.purpose.trim() ||
+      typeof slide.visual !== 'string' || !slide.visual.trim()
+    ) {
+      throw new z.errors.Error(
+        `Slide ${i + 1} must be an object with non-empty string fields: title, purpose, and visual.`
+      );
+    }
   }
   const body = {
     title: bundle.inputData.title,
