@@ -22,7 +22,7 @@
     "url": "https://github.com/Illyism/n8n-nodes-genppt.git"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && cp nodes/GenPpt/genppt.svg dist/nodes/GenPpt/genppt.svg",
+    "build": "tsc -p tsconfig.json && cp nodes/GenPpt/genppt.svg dist/nodes/GenPpt/genppt.svg && cp credentials/genppt.svg dist/credentials/genppt.svg",
     "test": "bun test test/node.test.ts"
   },
   "files": [
@@ -43,6 +43,7 @@
     "n8n-workflow": "*"
   },
   "devDependencies": {
+    "n8n-workflow": "^1.82.0",
     "typescript": "^5.8.0"
   }
 }

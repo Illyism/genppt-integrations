@@ -158,7 +158,7 @@ check(existsSync(join(n8nDir, '.github/workflows/publish.yml')), 'Missing n8n-no
 execSync('bun test test/node.test.ts', { cwd: n8nDir, stdio: 'inherit' })
 if (BUILD_MODE) {
   const tscCmd = findTscCommand()
-  execSync(`${tscCmd} -p tsconfig.json && cp nodes/GenPpt/genppt.svg dist/nodes/GenPpt/genppt.svg`, {
+  execSync(`${tscCmd} -p tsconfig.json && cp nodes/GenPpt/genppt.svg dist/nodes/GenPpt/genppt.svg && cp credentials/genppt.svg dist/credentials/genppt.svg`, {
     cwd: n8nDir,
     stdio: 'inherit',
   })

@@ -5,15 +5,22 @@ const createSlideshow = require('./creates/create_slideshow');
 const exportDeck = require('./creates/export_deck');
 const getDeck = require('./searches/get_deck');
 const listDecks = require('./searches/list_decks');
+const listDecksDropdown = require('./triggers/list_decks_dropdown');
 const pkg = require('./package.json');
+const { version: platformVersion } = require('zapier-platform-core');
 
 module.exports = {
   version: pkg.version,
-  platformVersion: '16.0.0',
+  platformVersion,
+  flags: {
+    cleanInputData: false,
+  },
   authentication,
   beforeRequest: [addAuthHeader],
   afterResponse: [handleApiError],
-  triggers: {},
+  triggers: {
+    [listDecksDropdown.key]: listDecksDropdown,
+  },
   searches: {
     [getDeck.key]: getDeck,
     [listDecks.key]: listDecks,

@@ -1,39 +1,19 @@
-export interface ICredentialTypeMinimal {
-  authenticate: {
-    properties: { headers: Record<string, string> };
-    type: 'generic';
-  };
-  displayName: string;
-  documentationUrl: string;
-  name: string;
-  properties: Array<{
-    default: string;
-    description?: string;
-    displayName: string;
-    name: string;
-    required?: boolean;
-    type: 'string';
-    typeOptions?: { password?: boolean };
-  }>;
-  test: {
-    request: {
-      baseURL: string;
-      method: 'GET';
-      url: string;
-    };
-  };
-}
+import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, Icon, INodeProperties } from 'n8n-workflow';
 
-export class GenPptApi implements ICredentialTypeMinimal {
+export class GenPptApi implements ICredentialType {
   name = 'genPptApi';
+
   displayName = 'GenPPT API';
+
+  icon: Icon = 'file:genppt.svg';
+
   documentationUrl = 'https://genppt.com/docs/mcp';
 
-  properties = [
+  properties: INodeProperties[] = [
     {
       displayName: 'API Key',
       name: 'apiKey',
-      type: 'string' as const,
+      type: 'string',
       typeOptions: { password: true },
       default: '',
       required: true,
@@ -41,8 +21,8 @@ export class GenPptApi implements ICredentialTypeMinimal {
     },
   ];
 
-  authenticate = {
-    type: 'generic' as const,
+  authenticate: IAuthenticateGeneric = {
+    type: 'generic',
     properties: {
       headers: {
         Authorization: '=Bearer {{$credentials.apiKey}}',
@@ -50,11 +30,11 @@ export class GenPptApi implements ICredentialTypeMinimal {
     },
   };
 
-  test = {
+  test: ICredentialTestRequest = {
     request: {
       baseURL: 'https://genppt.com/api/v1',
       url: '/account',
-      method: 'GET' as const,
+      method: 'GET',
     },
   };
 }

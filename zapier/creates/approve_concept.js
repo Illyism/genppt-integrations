@@ -22,7 +22,7 @@ module.exports = {
   },
   operation: {
     inputFields: [
-      { key: 'deckId', label: 'Deck ID', type: 'string', required: true },
+      { key: 'deckId', label: 'Deck ID', type: 'string', required: true, dynamic: 'list_decks_dropdown.id.title' },
     ],
     perform,
     sample: {

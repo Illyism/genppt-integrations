@@ -2,21 +2,30 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, test } from 'node:test'
+import type { IExecuteFunctions } from 'n8n-workflow'
 import { GenPptApi } from '../credentials/GenPptApi.credentials'
-import { GenPpt, type N8nExecuteContext } from '../nodes/GenPpt/GenPpt.node'
+import { GenPpt } from '../nodes/GenPpt/GenPpt.node'
 
 function makeContext(
   params: Record<string, unknown>,
   calls: Array<Record<string, unknown>>,
   opts?: { continueOnFail?: boolean; failWith?: unknown }
-): N8nExecuteContext {
+): IExecuteFunctions {
   return {
     continueOnFail: () => Boolean(opts?.continueOnFail),
     getInputData: () => [{ json: {} }],
+    getNode: () => ({
+      id: '1',
+      name: 'GenPPT',
+      parameters: {},
+      position: [0, 0],
+      type: 'n8n-nodes-genppt.genPpt',
+      typeVersion: 1,
+    }),
     getNodeParameter: (name: string, _index: number, fallback?: unknown) =>
       name in params ? params[name] : fallback,
     helpers: {
-      httpRequestWithAuthentication: async (cred, reqOpts) => {
+      httpRequestWithAuthentication: async (cred: string, reqOpts: Record<string, unknown>) => {
         if (opts?.failWith) {
           throw opts.failWith
         }
@@ -24,7 +33,7 @@ function makeContext(
         return { ok: true, status: 'ready' }
       },
     },
-  }
+  } as unknown as IExecuteFunctions
 }
 
 describe('n8n-nodes-genppt compliance and routing', () => {
@@ -62,11 +71,9 @@ describe('n8n-nodes-genppt compliance and routing', () => {
     const [out0] = await node.execute.call(makeContext({ resource: 'account', operation: 'status' }, calls))
     assert.deepEqual(out0?.[0]?.pairedItem, { item: 0 })
 
-    // Default hotTopics call (no explicit limit) must send <= 8.
     await node.execute.call(makeContext({ resource: 'hotTopics', operation: 'list', tag: 'ai' }, calls))
     assert.equal((calls[1]?.qs as Record<string, unknown>).limit, 5)
 
-    // Oversized hotTopics limit gets clamped to 8.
     await node.execute.call(makeContext({ resource: 'hotTopics', operation: 'list', topicsLimit: 50 }, calls))
     assert.equal((calls[2]?.qs as Record<string, unknown>).limit, 8)
 
@@ -126,7 +133,6 @@ describe('n8n-nodes-genppt compliance and routing', () => {
     assert.equal(failedRows?.[0]?.json.description, 'Check plans')
     assert.deepEqual(failedRows?.[0]?.pairedItem, { item: 0 })
 
-    // Also verify response.data (axios/n8n HTTP helper shape) surfaces detail cleanly.
     const [dataRows] = await node.execute.call(
       makeContext(
         { resource: 'account', operation: 'status' },

@@ -27,6 +27,7 @@ module.exports = {
         label: 'Deck ID',
         type: 'string',
         required: true,
+        dynamic: 'list_decks_dropdown.id.title',
       },
       {
         key: 'format',

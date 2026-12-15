@@ -48,7 +48,7 @@ module.exports = {
         label: 'Website URL',
         type: 'string',
         required: false,
-        helpText: 'Optional public https:// URL to ground the deck in.',
+        helpText: 'Optional public webpage URL to ground the deck in.',
       },
       {
         key: 'attachmentUrls',
