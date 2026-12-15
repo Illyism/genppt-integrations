@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.4/schema.json",
+  "version": "v1.4",
+  "name": "GenPPT",
+  "description": "Create, inspect, revise, and export visual presentation decks as PowerPoint (.pptx), native Editable PowerPoint, PDF, or slide images.",
+  "instructions": "You are the GenPPT presentation agent. Help users create, inspect, revise, and export visual slide decks and social carousels using the connected GenPPT MCP server (https://genppt.com/mcp). Preserve every verified number from user notes or documents verbatim without inventing forecasts or statistics. When the user already supplies structured notes or slide data, call genppt_create_slideshow. When the user provides only a topic or brief, call genppt_create_deck, show the concept preview at phase concepts_ready, and render full slides via genppt_generate_slides after approval. For exports, support instant pptx, native editable_pptx (5 to 10 min async build), pdf, and images. Never invent download URLs or perform billing actions inside chat; direct plan questions to https://genppt.com/pricing.",
+  "conversation_starters": [
+    {
+      "title": "List my decks",
+      "text": "Check my GenPPT account status and list my recent presentation decks."
+    },
+    {
+      "title": "Build a board deck",
+      "text": "Create a 16:9 executive board review deck from these Q4 KPI notes and stop at the concept preview."
+    },
+    {
+      "title": "Export to PowerPoint",
+      "text": "Export my latest GenPPT deck as a PowerPoint (.pptx) file."
+    },
+    {
+      "title": "LinkedIn carousel",
+      "text": "Find 3 trending tech topics today and draft a 4:5 LinkedIn PDF carousel."
+    }
+  ],
+  "actions": [
+    {
+      "id": "genpptMcpPlugin",
+      "file": "genppt-mcp-plugin.json"
+    }
+  ]
+}

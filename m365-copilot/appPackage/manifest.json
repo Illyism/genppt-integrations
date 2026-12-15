@@ -1,0 +1,35 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "b42e9c61-3a7f-4e18-9d25-7a81c0e4f291",
+  "developer": {
+    "name": "Superleuk LLC",
+    "websiteUrl": "https://genppt.com",
+    "privacyUrl": "https://genppt.com/blog/privacy-policy",
+    "termsOfUseUrl": "https://genppt.com/blog/terms-of-service"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "GenPPT",
+    "full": "GenPPT AI Presentation & PowerPoint Agent"
+  },
+  "description": {
+    "short": "Create, revise, and export visual PowerPoint decks with GenPPT.",
+    "full": "GenPPT turns prompts, meeting notes, documents, and public URLs into visual presentations and social carousels directly inside Microsoft 365 Copilot. Connect your GenPPT account to browse existing decks, preview visual concepts, revise individual slides, and export instant PowerPoint (.pptx), native Editable PowerPoint, PDF, or slide image archives."
+  },
+  "accentColor": "#FACC15",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "genpptAgent",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "permissions": ["identity"],
+  "validDomains": ["genppt.com", "media.genppt.com"]
+}

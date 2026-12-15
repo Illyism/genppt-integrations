@@ -1,0 +1,47 @@
+{
+  "name": "n8n-nodes-genppt",
+  "version": "1.0.0",
+  "description": "Official n8n community node for GenPPT: create, inspect, revise, and export visual PowerPoint (.pptx), native Editable PowerPoint, PDF, and social carousel presentations.",
+  "keywords": [
+    "n8n-community-node-package",
+    "genppt",
+    "powerpoint",
+    "pptx",
+    "presentations",
+    "slides",
+    "ai-slides"
+  ],
+  "license": "MIT",
+  "homepage": "https://genppt.com/docs/mcp",
+  "author": {
+    "name": "Superleuk LLC",
+    "email": "support@genppt.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Illyism/n8n-nodes-genppt.git"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && cp nodes/GenPpt/genppt.svg dist/nodes/GenPpt/genppt.svg",
+    "test": "bun test test/node.test.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/GenPptApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/GenPpt/GenPpt.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": ">=1.70.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}

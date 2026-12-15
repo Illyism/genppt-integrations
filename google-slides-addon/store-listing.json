@@ -1,0 +1,16 @@
+{
+  "appName": "GenPPT for Google Slides™",
+  "shortDescription": "Create visual presentation decks from notes or briefs and insert slides directly into Google Slides™.",
+  "detailedDescription": "GenPPT for Google Slides™ turns prompts, meeting notes, and outlines into art-directed presentation decks directly inside Google Slides™.\n\nConnect your existing GenPPT account to browse your decks, draft a new presentation with concept preview approval before rendering, and insert finished 16:9 or 4:3 slides into your active Google Slides™ deck in one click.\n\nHighlights:\n- Visual-first slide layouts with crisp typography, charts, and diagrams.\n- Concept preview approval before rendering full slides.\n- Uses narrow presentations.currentonly scope so GenPPT only touches the active presentation you open.",
+  "category": "Productivity",
+  "developerName": "Superleuk LLC",
+  "websiteUrl": "https://genppt.com",
+  "supportUrl": "https://genppt.com/contact",
+  "privacyPolicyUrl": "https://genppt.com/blog/privacy-policy",
+  "termsOfServiceUrl": "https://genppt.com/blog/terms-of-service",
+  "oauthScopeJustifications": {
+    "https://www.googleapis.com/auth/presentations.currentonly": "Required strictly to append newly generated GenPPT slides into the currently open Google Slides™ presentation when the user clicks Insert.",
+    "https://www.googleapis.com/auth/script.container.ui": "Required to render the GenPPT sidebar inside the Google Slides™ editor.",
+    "https://www.googleapis.com/auth/script.external_request": "Required to communicate with https://genppt.com/api/v1 and fetch rendered slide images from https://media.genppt.com."
+  }
+}

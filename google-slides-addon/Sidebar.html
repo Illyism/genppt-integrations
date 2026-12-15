@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GenPPT for Google Slides™</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fffdf7; color: #111216; }
+    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e5e5e0; padding-bottom: 10px; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+    .brand img { width: 22px; height: 22px; border-radius: 5px; }
+    .card { background: #fff; border: 1px solid #e5e5e0; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #f1f0ea; padding: 3px; border-radius: 10px; margin-bottom: 12px; }
+    .tab { border: 0; background: transparent; padding: 6px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; color: #555; }
+    .tab.active { background: #fff; color: #111216; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    input, textarea, select { width: 100%; border: 1px solid #d4d4ce; border-radius: 8px; padding: 8px 10px; font: inherit; background: #fff; }
+    textarea { min-height: 96px; resize: vertical; }
+    .btn { border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 600; font-size: 12px; cursor: pointer; background: #111216; color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: #fff; color: #111216; border: 1px solid #d4d4ce; }
+    .btn.accent { background: #facc15; color: #111216; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .muted { color: #666; font-size: 11px; }
+    .msg { padding: 8px 10px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; }
+    .msg.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .msg.ok { background: #fefce8; color: #111216; border: 1px solid #fde047; }
+    .deck-item { border: 1px solid #e5e5e0; border-radius: 10px; padding: 10px; background: #fff; margin-bottom: 8px; }
+    .deck-title { font-weight: 600; margin: 0 0 2px; font-size: 12.5px; }
+    .concept-img { width: 100%; border-radius: 8px; border: 1px solid #e5e5e0; margin: 8px 0; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <img src="https://genppt.com/office/icon-64.png" alt="GenPPT" />
+      <span>GenPPT</span>
+    </div>
+    <button id="signOutBtn" class="btn secondary hidden" type="button">Sign out</button>
+  </div>
+
+  <div id="errBox" class="msg err hidden"></div>
+  <div id="okBox" class="msg ok hidden"></div>
+
+  <div id="authView" class="card hidden">
+    <p style="margin:0 0 8px;font-weight:700;">Connect GenPPT</p>
+    <p class="muted" style="margin:0 0 10px;">
+      Paste your <code>gppt_</code> key from <a href="https://genppt.com/app/account" target="_blank" rel="noreferrer">genppt.com/app/account</a> (MCP key).
+    </p>
+    <input id="apiKeyInput" type="password" placeholder="gppt_..." style="margin-bottom:8px;font-family:monospace;" />
+    <button id="connectBtn" class="btn" style="width:100%;" type="button">Connect Account</button>
+  </div>
+
+  <div id="mainView" class="hidden">
+    <div id="accountBar" class="card row" style="justify-content:space-between;padding:8px 10px;">
+      <span id="accountEmail" class="muted" style="overflow:hidden;text-overflow:ellipsis;"></span>
+      <strong id="accountQuota" style="font-size:11px;white-space:nowrap;"></strong>
+    </div>
+
+    <div class="tabs">
+      <button id="tabDecks" class="tab active" type="button">My Decks</button>
+      <button id="tabCreate" class="tab" type="button">Create Deck</button>
+    </div>
+
+    <div id="decksPanel">
+      <div class="row" style="margin-bottom:8px;">
+        <input id="searchInput" type="search" placeholder="Search decks..." />
+        <button id="refreshBtn" class="btn secondary" type="button">Refresh</button>
+      </div>
+      <div id="deckList"></div>
+    </div>
+
+    <div id="createPanel" class="card hidden">
+      <label class="muted" for="promptInput" style="display:block;margin-bottom:4px;font-weight:600;color:#111216;">Presentation brief or notes</label>
+      <textarea id="promptInput" placeholder="Example: 8-slide Q4 product launch review with goals, traction, roadmap, and next steps..."></textarea>
+      <div class="row" style="margin-top:8px;justify-content:space-between;">
+        <select id="ratioSelect" style="width:auto;">
+          <option value="16:9">16:9 Widescreen</option>
+          <option value="4:3">4:3 Classic</option>
+        </select>
+        <button id="generateBtn" class="btn" type="button">Generate Concept</button>
+      </div>
+      <div id="activeDeckBox" class="hidden" style="margin-top:10px;border-top:1px solid #e5e5e0;padding-top:10px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    let currentDeckId = null;
+
+    function showErr(msg) {
+      el('errBox').textContent = msg;
+      el('errBox').classList.toggle('hidden', !msg);
+    }
+    function showOk(msg) {
+      el('okBox').textContent = msg;
+      el('okBox').classList.toggle('hidden', !msg);
+    }
+    function setAuthMode(connected) {
+      el('authView').classList.toggle('hidden', connected);
+      el('mainView').classList.toggle('hidden', !connected);
+      el('signOutBtn').classList.toggle('hidden', !connected);
+    }
+
+    function renderDecks(decks) {
+      const box = el('deckList');
+      box.textContent = '';
+      if (!decks || decks.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.style.textAlign = 'center';
+        p.textContent = 'No decks yet. Switch to Create Deck to build one.';
+        box.appendChild(p);
+        return;
+      }
+      decks.forEach(deck => {
+        const item = document.createElement('div');
+        item.className = 'deck-item';
+        const title = document.createElement('p');
+        title.className = 'deck-title';
+        title.textContent = deck.title || 'Untitled deck';
+        const meta = document.createElement('p');
+        meta.className = 'muted';
+        meta.style.margin = '0 0 8px';
+        meta.textContent = [deck.aspectRatio, deck.slideCount + ' slides', deck.status].join(' | ');
+        item.appendChild(title);
+        item.appendChild(meta);
+        if (deck.status === 'ready') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn';
+          btn.style.width = '100%';
+          btn.textContent = 'Insert Slides into Deck';
+          btn.onclick = () => insertDeck(deck.id, btn);
+          item.appendChild(btn);
+        }
+        box.appendChild(item);
+      });
+    }
+
+    function loadWorkspace() {
+      showErr('');
+      google.script.run
+        .withSuccessHandler(state => {
+          setAuthMode(true);
+          el('accountEmail').textContent = state.account.email || '';
+          el('accountQuota').textContent = (state.account.decksUsed || 0) + '/' + (state.account.presentationLimit || 0) + ' decks';
+          renderDecks(state.decks);
+        })
+        .withFailureHandler(err => {
+          if (String(err.message || '').includes('AUTH_REQUIRED')) {
+            setAuthMode(false);
+          } else {
+            showErr(err.message || 'Could not load GenPPT workspace.');
+          }
+        })
+        .getWorkspaceState(el('searchInput').value);
+    }
+
+    function insertDeck(deckId, btn) {
+      showErr('');
+      showOk('Inserting slides into Google Slides...');
+      if (btn) btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (btn) btn.disabled = false;
+          showOk('Inserted ' + res.insertedCount + ' slides from "' + res.title + '".');
+        })
+        .withFailureHandler(err => {
+          if (btn) btn.disabled = false;
+          showOk('');
+          showErr(err.message || 'Insert failed.');
+        })
+        .insertDeckSlides(deckId);
+    }
+
+    function pollDeck(deckId) {
+      currentDeckId = deckId;
+      google.script.run
+        .withSuccessHandler(deck => {
+          const box = el('activeDeckBox');
+          box.classList.remove('hidden');
+          box.textContent = '';
+          const h = document.createElement('p');
+          h.className = 'deck-title';
+          h.textContent = (deck.title || 'New deck') + ' (' + deck.phase + ')';
+          box.appendChild(h);
+
+          if (deck.phase === 'concepts_ready' && deck.conceptPreviewUrl) {
+            showOk('Concept preview ready. Approve to render all slides.');
+            const img = document.createElement('img');
+            img.className = 'concept-img';
+            img.src = deck.conceptPreviewUrl;
+            img.alt = 'Concept preview';
+            box.appendChild(img);
+            const approveBtn = document.createElement('button');
+            approveBtn.type = 'button';
+            approveBtn.className = 'btn accent';
+            approveBtn.style.width = '100%';
+            approveBtn.textContent = 'Approve & Render Slides';
+            approveBtn.onclick = () => {
+              approveBtn.disabled = true;
+              showOk('Rendering full slides...');
+              google.script.run
+                .withSuccessHandler(() => pollDeck(deckId))
+                .withFailureHandler(e => showErr(e.message || 'Render failed.'))
+                .approveDeckConcept(deckId);
+            };
+            box.appendChild(approveBtn);
+            return;
+          }
+          if (deck.phase === 'ready') {
+            showOk('Slides are ready.');
+            const insBtn = document.createElement('button');
+            insBtn.type = 'button';
+            insBtn.className = 'btn';
+            insBtn.style.width = '100%';
+            insBtn.textContent = 'Insert All Slides into Google Slides';
+            insBtn.onclick = () => insertDeck(deckId, insBtn);
+            box.appendChild(insBtn);
+            loadWorkspace();
+            return;
+          }
+          if (deck.phase === 'error') {
+            showErr('Deck generation failed. Try again with a shorter prompt.');
+            return;
+          }
+          setTimeout(() => pollDeck(deckId), 4000);
+        })
+        .withFailureHandler(err => showErr(err.message || 'Status poll failed.'))
+        .getDeckStatus(deckId);
+    }
+
+    el('connectBtn').onclick = () => {
+      showErr('');
+      el('connectBtn').disabled = true;
+      google.script.run
+        .withSuccessHandler(() => {
+          el('connectBtn').disabled = false;
+          el('apiKeyInput').value = '';
+          loadWorkspace();
+        })
+        .withFailureHandler(err => {
+          el('connectBtn').disabled = false;
+          showErr(err.message || 'Invalid key.');
+        })
+        .saveApiKey(el('apiKeyInput').value);
+    };
+
+    el('signOutBtn').onclick = () => {
+      google.script.run.withSuccessHandler(() => {
+        showOk('');
+        setAuthMode(false);
+      }).clearApiKey();
+    };
+
+    el('tabDecks').onclick = () => {
+      el('tabDecks').classList.add('active');
+      el('tabCreate').classList.remove('active');
+      el('decksPanel').classList.remove('hidden');
+      el('createPanel').classList.add('hidden');
+    };
+    el('tabCreate').onclick = () => {
+      el('tabCreate').classList.add('active');
+      el('tabDecks').classList.remove('active');
+      el('createPanel').classList.remove('hidden');
+      el('decksPanel').classList.add('hidden');
+    };
+
+    el('refreshBtn').onclick = loadWorkspace;
+    el('generateBtn').onclick = () => {
+      showErr('');
+      showOk('Drafting outline and visual concept...');
+      el('generateBtn').disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          el('generateBtn').disabled = false;
+          pollDeck(res.deckId);
+        })
+        .withFailureHandler(err => {
+          el('generateBtn').disabled = false;
+          showOk('');
+          showErr(err.message || 'Could not start deck.');
+        })
+        .createDeckFromPrompt(el('promptInput').value, el('ratioSelect').value);
+    };
+
+    loadWorkspace();
+  </script>
+</body>
+</html>

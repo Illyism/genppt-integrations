@@ -1,0 +1,15 @@
+{
+  "name": "genppt-zapier",
+  "version": "1.0.0",
+  "description": "Zapier integration for GenPPT: create, poll, and export PowerPoint (.pptx), native Editable PowerPoint, PDF, and social carousel presentations.",
+  "main": "index.js",
+  "scripts": {
+    "test": "bun test test/zapier.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "zapier-platform-core": "16.0.0"
+  }
+}

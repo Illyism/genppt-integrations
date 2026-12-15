@@ -1,0 +1,44 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.3/schema.json",
+  "schema_version": "v2.3",
+  "name_for_human": "GenPPT",
+  "description_for_human": "Create, inspect, revise, and export presentation decks and social carousels as PowerPoint (.pptx), native Editable PowerPoint, PDF, or PNG slides.",
+  "description_for_model": "Remote GenPPT MCP server for creating, inspecting, revising, and exporting slide decks and social carousels.",
+  "namespace": "genppt",
+  "functions": [
+    { "name": "genppt_account_status", "description": "Check connected GenPPT account and period deck allowance." },
+    { "name": "genppt_list_decks", "description": "List and search GenPPT decks owned by the signed-in user." },
+    { "name": "genppt_get_deck", "description": "Fetch full deck status, concept preview URL, slide image URLs, and editable PPTX state." },
+    { "name": "genppt_hot_topics", "description": "Retrieve today's source-backed trending topics for slideshow ideas." },
+    { "name": "genppt_create_deck", "description": "Start a new presentation deck from a prompt, notes, or public URLs." },
+    { "name": "genppt_create_slideshow", "description": "Create a structured slide-by-slide presentation or social carousel." },
+    { "name": "genppt_generate_slides", "description": "Approve the concept preview and render all slides." },
+    { "name": "genppt_revise_slides", "description": "Redraw or update specific slides of a ready deck." },
+    { "name": "genppt_export_deck", "description": "Export a ready deck as pptx, editable_pptx, pdf, or images." },
+    { "name": "genppt_submit_feedback", "description": "Send a bug report or feature request to the GenPPT team." }
+  ],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "spec": {
+        "url": "https://genppt.com/mcp"
+      },
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "GENPPT_OAUTH_REGISTRATION_ID"
+      },
+      "run_for_functions": [
+        "genppt_account_status",
+        "genppt_list_decks",
+        "genppt_get_deck",
+        "genppt_hot_topics",
+        "genppt_create_deck",
+        "genppt_create_slideshow",
+        "genppt_generate_slides",
+        "genppt_revise_slides",
+        "genppt_export_deck",
+        "genppt_submit_feedback"
+      ]
+    }
+  ]
+}
